@@ -3,14 +3,12 @@ secrets.yml
 .esphome/
 build/
 firmware/
-Messungen/
+measurements/
 __pycache__/
 *.pyc
 *.bin
 *.elf
 *.zip
-*.apk
-*.tpk
 *.log
 *.jsonl
 *.pem

@@ -1,5 +1,5 @@
-# Nur für S3PM-001PCEU16 / MiniPMG3 mit dem Partitionslayout von Shelly 2.2.0.
-# Gleiche Messlogik und Zugangsdaten, getrenntes Build-Verzeichnis.
+# Shelly PM Mini Gen3 (S3PM-001PCEU16 / MiniPMG3), Shelly 2.2.0 partition layout only.
+# Keep the deployed names stable so existing Home Assistant entity IDs still work.
 esphome:
   name: klingel-pm
   friendly_name: Klingel PM

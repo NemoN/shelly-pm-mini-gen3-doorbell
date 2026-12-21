@@ -1,61 +1,49 @@
-# Türklingel mit Shelly PM Mini Gen3 und ESPHome
+# Shelly PM Mini Gen3 doorbell for Home Assistant
 
-Ein kurzer Druck auf den Klingeltaster blendet in Home Assistant das Livebild der UniFi-Haustürkamera für **25 Sekunden** auf jedem eingeschalteten Fernseher ein. Der mechanische Gong funktioniert unabhängig von Home Assistant. Ausgeschaltete Fernseher bleiben aus.
+Detect short presses of a wired doorbell from the current drawn by its transformer. An ESPHome component samples the Shelly's BL0942 metering chip and turns each detected press into a one-second binary sensor pulse. A Home Assistant automation publishes the local event **`haustuer_klingeln`** with the source entity ID.
 
-Bei einem T-86 mit integriertem Klingeltrafo erfasste der Shelly im ersten Praxistest **3 von 3 langen und 10 von 10 kurzen** hörbaren Klinglern. Die Auswertung läuft direkt auf dem ESP32-C3. [Messwerte und Grenzen des Versuchs](docs/messung.md)
+The mechanical chime continues to work without Wi-Fi or Home Assistant. Event delivery requires a live connection.
 
 ```mermaid
-flowchart TD
-    G["Klingeltaster und Gong"] -->|Stromimpuls am Trafo| M["Shelly PM Mini Gen3 · BL0942"]
-    M -->|I_FAST_RMS und I_WAVE| E["ESPHome · gong_meter"]
-    E -->|Klingeltaster von off auf on| H["Home Assistant"]
-    T["Testereignis haustuer_klingeln"] --> H
-    H --> P{"Philips an?"}
-    H --> S{"Samsung an?"}
-    P -->|Ja| A["HA Video Toast TV"]
-    S -->|Ja| B["Tizen Notifier"]
-    C["UniFi Protect über HA-Kameraproxy"] -.-> A
-    C -.-> B
+flowchart LR
+    A["Doorbell transformer"] -->|Current draw| B["Shelly PM Mini Gen3"]
+    B -->|I_FAST_RMS and I_WAVE| C["ESPHome detector"]
+    C -->|Encrypted native API| D["HA binary sensor"]
+    D -->|off to on| E["haustuer_klingeln"]
 ```
 
-## Welche Dateien brauche ich?
+## Getting started
 
-| Ziel | Einstieg |
+1. **Check the hardware.** This project targets **MiniPMG3** (S3PM-001PCEU16), the metering-only Shelly PM Mini Gen3, on a dedicated doorbell transformer at 50 Hz. The **1PM Mini** is a different device.
+2. **Set up ESPHome.** Read the [firmware and hardware guide](docs/esphome.md) before flashing. The [device configuration](klingel-pm.yaml) uses the Shelly 2.2.0 partition layout, the [partition CSV](MiniPMG3-stock-2.2.0.csv) and the [local driver](components/gong_meter/).
+3. **Connect Home Assistant.** Follow the [integration guide](docs/home-assistant.md), then copy [automation.yaml](home-assistant/automation.yaml) into the YAML editor for a single automation. Check the sensor ID before saving.
+4. **Verify a press.** In Home Assistant, listen for `haustuer_klingeln` under **Developer Tools → Events**. Wait for the detector to be ready and press the bell once. The event data should contain the source sensor.
+
+```json
+{
+  "entity_id": "binary_sensor.klingel_pm_klingeltaster"
+}
+```
+
+## What was tested?
+
+| Test | Result |
 |---|---|
-| Hardware und Firmware prüfen | [ESPHome einrichten](docs/esphome.md) |
-| Gerät im ESPHome Device Builder verwalten | [klingel-pm.yaml](klingel-pm.yaml), [Partitionen](MiniPMG3-stock-2.2.0.csv) und [lokale Komponente](components/gong_meter/) |
-| Klingel und Fernseher in HA verbinden | [Anleitung](docs/home-assistant.md) und [Automation für den YAML-Editor](home-assistant/automation.yaml) |
-| Kurze Tastendrücke prüfen | [Messverfahren, Testplan und Fehlersuche](docs/messung.md) |
-| Änderungen am Treiber prüfen | [C++-Tests](tests/run.sh) mit simuliertem Messchip |
+| Mechanical T-86 chime, roughly one-second presses | 3 audible rings, 3 detected pulses |
+| Same chime, short taps | 10 audible rings, 10 detected pulses |
+| Home Assistant Core 2026.12.3, isolated test | 2 rising edges, 2 events. No events on startup, attribute updates or reconnection. |
 
-## Kompatibilität
+The physical test measured ESPHome pulses. The Home Assistant test used simulated sensor states. These tests cover different parts of the path. See [measurements and limitations](docs/measurements.md) for the sampling rates and field test procedure.
 
-| Teil | Erprobter Stand |
-|---|---|
-| Messgerät | Shelly **PM Mini Gen3**, S3PM-001PCEU16, MiniPMG3, ohne Relais |
-| Flash | 8 MiB, DIO, Partitionslayout von Shelly 2.2.0 |
-| Messchip | BL0942 an GPIO6 und GPIO7, 50 Hz |
-| Firmware | ESPHome 2026.12.2, ESP-IDF 6.1.1 |
-| Home Assistant | Core 2026.12.3, verschlüsselte native ESPHome-API |
-| Fernseher | Philips mit Android TV und Samsung mit Tizen |
+## Run the tests
 
-> [!WARNING]
-> Die Variante **1PM Mini** hat ein anderes Layout. Ein direkter Upload der ESPHome-Binärdateien über die Shelly-Oberfläche ist ungeeignet. Der Erstwechsel kann den Bootloader ersetzen und die Gerätekonfiguration löschen. [Voraussetzungen und Risiken](docs/esphome.md#erstwechsel)
-
-## Lokal prüfen
-
-Im Projektordner mit Python 3, [uv](https://docs.astral.sh/uv/) und einem C++17-Compiler ausführen. Für einen reinen Softwaretest genügen die ersten beiden Befehle.
+The driver suite needs a C++17 compiler and a POSIX shell. The event test uses [uv](https://docs.astral.sh/uv/) to run Home Assistant in a temporary directory. It does not connect to your installation.
 
 ```sh
-umask 077
 ./tests/run.sh
-python3 init_secrets.py
-uv run --with esphome==2026.12.2 esphome config klingel-pm.yaml
-uv run --with esphome==2026.12.2 esphome compile klingel-pm.yaml
+uv run --python 3.14 --with homeassistant==2026.12.3 python tests/test_home_assistant.py
 ```
 
-Der Build überträgt nichts an ein Gerät. Für ein bereits eingerichtetes Gerät immer die vorhandenen Schlüssel verwenden. Neu erzeugte Schlüssel passen nur zu einem neuen Build. Die erzeugten Firmwaredateien enthalten Zugangsdaten und bleiben lokal.
+## Attribution
 
-## Herkunft
-
-Die Partitions-CSV basiert auf [Free-Shelly OTA, Stand defb52f](https://github.com/oxynatOr/free-shelly-ota/blob/defb52f42d51f6bea783a187071a99aefc6ee581/partitions/MiniPMG3-stock-2.2.0.csv). Die Partitionsflags wurden mit dem offiziellen 2.2.0-Paket abgeglichen und ergänzt. Für diese Fremddatei liegen [Lizenz](third-party/free-shelly-ota/LICENSE) und [Hinweise](third-party/free-shelly-ota/NOTICE) bei. Das Repository enthält weder Herstellerfirmware noch TV-Apps oder signierte Installationspakete.
+The partition CSV is adapted from [Free-Shelly OTA, revision defb52f](https://github.com/oxynatOr/free-shelly-ota/blob/defb52f42d51f6bea783a187071a99aefc6ee581/partitions/MiniPMG3-stock-2.2.0.csv). The flags were added from the original Shelly 2.2.0 package. See the upstream [license](third-party/free-shelly-ota/LICENSE) and [notice](third-party/free-shelly-ota/NOTICE). Firmware binaries and credentials are excluded from this repository.
