@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-src=components/gong_meter
+src=components/doorbell_meter
 cxx=${CXX:-c++}
 "$cxx" -std=c++17 -Wall -Wextra -Werror -I"$src" tests/test.cpp -o "$tmp/core"
 "$tmp/core"
@@ -44,5 +44,5 @@ struct UARTDevice {
 }
 }
 STUB
-"$cxx" -std=c++17 -O1 -Wall -Wextra -Wno-unused-variable -I"$src" -I"$tmp" tests/test_driver.cpp "$src/gong_meter.cpp" -o "$tmp/driver"
+"$cxx" -std=c++17 -O1 -Wall -Wextra -Wno-unused-variable -I"$src" -I"$tmp" tests/test_driver.cpp "$src/doorbell_meter.cpp" -o "$tmp/driver"
 "$tmp/driver"

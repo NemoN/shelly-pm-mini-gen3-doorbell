@@ -1,10 +1,10 @@
 // Feed the real driver simulated UART frames. Host clock and electrical samples are synthetic.
-#include "gong_meter.h"
+#include "doorbell_meter.h"
 #include <cassert>
 #include <cstdio>
 #include <vector>
 #include <cmath>
-using namespace esphome::gong_meter;
+using namespace esphome::doorbell_meter;
 using namespace esphome;
 uint32_t clock_us;
 static unsigned corrupt=0;

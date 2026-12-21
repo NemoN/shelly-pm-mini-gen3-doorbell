@@ -9,8 +9,8 @@ from homeassistant import bootstrap, core, loader
 
 
 AUTOMATION = Path(__file__).resolve().parents[1] / "home-assistant" / "automation.yaml"
-SENSOR = "binary_sensor.klingel_pm_klingeltaster"
-EVENT = "haustuer_klingeln"
+SENSOR = "binary_sensor.doorbell_pm_button"
+EVENT = "doorbell_pressed"
 
 
 async def exercise(config_dir, automation):

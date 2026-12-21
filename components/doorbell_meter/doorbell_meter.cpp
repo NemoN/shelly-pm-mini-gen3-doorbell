@@ -1,9 +1,9 @@
-#include "gong_meter.h"
+#include "doorbell_meter.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
-namespace esphome::gong_meter {
-static const char *const TAG = "gong_meter";
+namespace esphome::doorbell_meter {
+static const char *const TAG = "doorbell_meter";
 // See BL0942 v1.10, sections 1.6, 2.6 and 3.2. Never change gain or anti-creep.
 static constexpr uint32_t SPEEDS[] = {9600, 38400, 4800, 19200};
 static constexpr uint32_t TARGET_MODE = 0x387 | 0x10;  // 38.4 kBd, abs energy, AC FAST, 50 Hz
@@ -21,14 +21,14 @@ void Meter::relearn() {
   recording_ = false;
   detector_.learn(millis());
   sync_outputs_();
-  ESP_LOGI(TAG, "Ruhemessung: mindestens 20 s nicht klingeln.");
+  ESP_LOGI(TAG, "Learning the baseline. Leave the doorbell idle for at least 20 seconds.");
 }
 
 void Meter::sync_outputs_() {
   if (armed_ != detector_.ready) {
     armed_ = detector_.ready;
     ready_->publish_state(armed_);
-    if (armed_) ESP_LOGI(TAG, "Bereit. FAST=%u WAVE=%u", unsigned(detector_.base_f), unsigned(detector_.base_w));
+    if (armed_) ESP_LOGI(TAG, "Detector ready. FAST=%u WAVE=%u", unsigned(detector_.base_f), unsigned(detector_.base_w));
   }
   if (ringing_ != detector_.active) {
     ringing_ = detector_.active;
@@ -69,7 +69,7 @@ void Meter::error_(uint32_t now) {
   wait_ms_ = 25;  // allow a late response to drain before another request
   if (phase_ != Phase::RUN || ++failures_ >= 4) {
     if (phase_ == Phase::RUN) {
-      if (recording_) ESP_LOGW(TAG, "Test abgebrochen: UART-Verbindung verloren");
+      if (recording_) ESP_LOGW(TAG, "Recording stopped because the UART connection was lost");
       recording_ = false;
       detector_.learn(now);
       sync_outputs_();
@@ -80,7 +80,7 @@ void Meter::error_(uint32_t now) {
     wait_ms_ = probe_index_ == 0 ? 1500 : 80;
     if (probe_index_ == 0) {
       status_set_warning(LOG_STR("BL0942 not responding"));
-      ESP_LOGW(TAG, "BL0942: kein bestätigter Messbetrieb");
+      ESP_LOGW(TAG, "BL0942 measurement mode could not be verified");
     }
   }
 }
@@ -125,7 +125,7 @@ void Meter::accept_(uint8_t reg, uint32_t now) {
       last_good_ = last_packet_ = stats_ = now;
       last_fast_ = now - 10;
       status_clear_warning();
-      ESP_LOGI(TAG, "BL0942 38400 Bd, MODE und FAST-Zyklus geprüft");
+      ESP_LOGI(TAG, "BL0942 running at 38400 baud. MODE and FAST cycle verified.");
       relearn();
       return;
     case Phase::RUN:
@@ -163,7 +163,7 @@ void Meter::dump_samples() {
     dump_[j] = history_[(next_ + CAPACITY - stored_ + j) % CAPACITY];
   dumping_ = stored_;
   printed_ = 0;
-  ESP_LOGI(TAG, "Mitschnitt %u Werte: us ab Beginn / F oder W / Rohwert", dumping_);
+  ESP_LOGI(TAG, "Recorded %u samples (elapsed us, F or W, raw value)", dumping_);
 }
 
 void Meter::print_chunk_(uint32_t now) {
@@ -184,13 +184,13 @@ void Meter::print_chunk_(uint32_t now) {
 // capture, so the diagnostic traffic cannot slow down the trial itself.
 void Meter::record_trial() {
   if (phase_ != Phase::RUN || !armed_ || recording_ || reporting_ || dumping_) {
-    ESP_LOGW(TAG, "Test nicht gestartet: Erkennung noch nicht bereit oder Mitschnitt aktiv");
+    ESP_LOGW(TAG, "Cannot start a test while the detector is learning or another recording is active");
     return;
   }
   windows_ = logged_ = 0;
   recording_ = true;
   trial_start_ = millis();
-  ESP_LOGI(TAG, "Test gestartet: innerhalb von 15 s einmal klingeln");
+  ESP_LOGI(TAG, "Test started. Press the doorbell once within 15 seconds.");
 }
 
 void Meter::collect_window_(uint32_t now) {
@@ -202,7 +202,7 @@ void Meter::collect_window_(uint32_t now) {
   if (elapsed >= TRIAL_MS || windows_ == WINDOWS) {
     recording_ = false;
     reporting_ = true;
-    ESP_LOGI(TAG, "Test: Ende_ms,FAST2,absWAVE2,nF,nW (%u Fenster)", windows_);
+    ESP_LOGI(TAG, "Test data (end_ms,FAST2,absWAVE2,nF,nW) for %u windows", windows_);
   }
 }
 
@@ -219,7 +219,7 @@ void Meter::print_trial_(uint32_t now) {
   ESP_LOGI(TAG, "TEST %s", line);
   if (logged_ == windows_) {
     reporting_ = false;
-    ESP_LOGI(TAG, "Test beendet");
+    ESP_LOGI(TAG, "Test complete");
   }
 }
 
@@ -232,13 +232,13 @@ void Meter::loop() {
     }
     if (recording_ && now - detector_.last_window >= Detector::BIN_MS) collect_window_(now);
     if (detector_.tick(now)) {
-      ESP_LOGI(TAG, "Klingelimpuls %u", unsigned(detector_.count));
+      ESP_LOGI(TAG, "Doorbell press %u", unsigned(detector_.count));
     }
     sync_outputs_();
     if (now - stats_ >= 5000) report_(now);
     if (recording_ && !armed_) {
       recording_ = false;
-      ESP_LOGW(TAG, "Test abgebrochen: Erkennung nicht bereit");
+      ESP_LOGW(TAG, "Recording stopped because the detector is no longer ready");
     }
     if (reporting_) print_trial_(now);
     else print_chunk_(now);
@@ -276,4 +276,4 @@ void Meter::loop() {
     request_(WAVE, now);
   }
 }
-}  // namespace esphome::gong_meter
+}  // namespace esphome::doorbell_meter

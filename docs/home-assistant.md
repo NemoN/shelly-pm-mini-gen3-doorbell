@@ -1,13 +1,13 @@
 # Publish a doorbell event in Home Assistant
 
-The device exposes a binary sensor over the encrypted ESPHome API. Home Assistant watches that sensor and fires **`haustuer_klingeln`** on its local event bus. The event name means “front doorbell” in German. The existing device names and event name are retained for compatibility.
+The device exposes a binary sensor over the encrypted ESPHome API. Home Assistant watches that sensor and fires **`doorbell_pressed`** on its local event bus. The event carries the entity ID of the sensor that detected the press.
 
 ## 1. Connect the device
 
-1. In **Settings → Devices & services**, select the discovered **Klingel PM** device. Alternatively, add the ESPHome integration using the device's hostname or IP address and port 6053.
-2. Enter the encryption key stored as `gong_api_key` in ESPHome's private `secrets.yaml`. The setup access point password is a separate credential.
-3. Open the device and identify the binary sensor named **Klingeltaster**. Copy its actual entity ID. Home Assistant may have assigned a different ID in your installation.
-4. Wait for **Erkennung bereit** to turn on. With the bell at rest, **Klingeltaster** should be off.
+1. In **Settings → Devices & services**, select the discovered **Doorbell PM** device. Alternatively, add the ESPHome integration using the device's hostname or IP address and port 6053.
+2. Enter the encryption key stored as `doorbell_api_key` in ESPHome's private `secrets.yaml`. The setup access point password is a separate credential.
+3. Open the device and identify the binary sensor named **Button**. Copy its actual entity ID. Home Assistant may have assigned a different ID in your installation.
+4. Wait for **Detector ready** to turn on. With the bell at rest, **Button** should be off.
 
 The automation only reads sensor states. The ESPHome device does not need permission to call Home Assistant actions. See the [ESPHome integration guide](https://www.home-assistant.io/integrations/esphome/).
 
@@ -17,7 +17,7 @@ In **Settings → Automations & scenes**, create an empty automation. Open **Edi
 
 | Sensor transition | Result |
 |---|---|
-| `off` → `on` | One `haustuer_klingeln` event |
+| `off` → `on` | One `doorbell_pressed` event |
 | `on` → `off` | No event |
 | First observation, `unknown` or `unavailable` → `on` | No event |
 | Attribute update with unchanged state | No event |
@@ -28,7 +28,7 @@ A press that occurs while Home Assistant is disconnected can increment the devic
 
 ## 3. Check one real press
 
-1. In **Developer Tools → Events**, enter `haustuer_klingeln` under **Listen to events** and start listening.
+1. In **Developer Tools → Events**, enter `doorbell_pressed` under **Listen to events** and start listening.
 2. Note the pulse counter and press the doorbell once. The counter should increase by one. The binary sensor should turn on for about one second.
 3. Check for one event with the expected source entity ID. Stop listening after the test. The automation trace shows when the state trigger ran.
 
@@ -38,13 +38,13 @@ If the counter stays unchanged, check the [detector diagnostics](measurements.md
 
 | Device label | Example entity ID | Purpose |
 |---|---|---|
-| Klingeltaster | `binary_sensor.klingel_pm_klingeltaster` | One-second pulse |
-| Erkennung bereit | `binary_sensor.klingel_pm_erkennung_bereit` | Detector ready |
-| Klingelimpulse seit Start | `sensor.klingel_pm_klingelimpulse_seit_start` | Pulse count since boot |
-| FAST RMS Leserate | `sensor.klingel_pm_fast_rms_leserate` | Successful FAST reads per second |
-| I WAVE Leserate | `sensor.klingel_pm_i_wave_leserate` | Successful WAVE reads per second |
-| UART Fehler seit Start | `sensor.klingel_pm_uart_fehler_seit_start` | UART errors since boot |
-| Auslösefaktor | `number.klingel_pm_auslosefaktor` | Detection threshold, default 1.35 |
+| Button | `binary_sensor.doorbell_pm_button` | One-second pulse |
+| Detector ready | `binary_sensor.doorbell_pm_detector_ready` | Detector ready |
+| Presses since boot | `sensor.doorbell_pm_presses_since_boot` | Pulse count since boot |
+| FAST RMS read rate | `sensor.doorbell_pm_fast_rms_read_rate` | Successful FAST reads per second |
+| I WAVE read rate | `sensor.doorbell_pm_i_wave_read_rate` | Successful WAVE reads per second |
+| UART errors since boot | `sensor.doorbell_pm_uart_errors_since_boot` | UART errors since boot |
+| Trigger factor | `number.doorbell_pm_trigger_factor` | Detection threshold, default 1.35 |
 
 ## Automated check
 

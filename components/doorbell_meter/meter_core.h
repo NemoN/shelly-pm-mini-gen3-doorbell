@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace esphome::gong_meter {
+namespace esphome::doorbell_meter {
 constexpr uint8_t READ = 0x58, WRITE = 0xA8;
 constexpr uint8_t WAVE = 0x01, FAST = 0x05, CYCLE = 0x16, MODE = 0x19, LOCK = 0x1D, PACKET = 0xAA;
 
@@ -100,4 +100,4 @@ struct Detector {
     return true;
   }
 };
-}  // namespace esphome::gong_meter
+}  // namespace esphome::doorbell_meter

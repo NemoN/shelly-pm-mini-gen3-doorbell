@@ -1,6 +1,6 @@
 # Measuring short doorbell presses
 
-The original power readings often missed short presses. The [ESPHome driver](../components/gong_meter/gong_meter.cpp) reads the BL0942 directly and makes the detection decision on the ESP32-C3. Only the resulting sensor pulse needs to reach Home Assistant.
+The original power readings often missed short presses. The [ESPHome driver](../components/doorbell_meter/doorbell_meter.cpp) reads the BL0942 directly and makes the detection decision on the ESP32-C3. Only the resulting sensor pulse needs to reach Home Assistant.
 
 ## Field results
 
@@ -21,7 +21,7 @@ The test used one transformer and one chime. It does not establish a minimum det
 1. **Check the connection.** The driver probes the baud rate, confirms the mode twice, configures the chip and reads the settings back. It discards responses with an invalid length or checksum.
 2. **Read two current signals.** At 50 Hz, `I_FAST_RMS` integrates over a half-cycle of 10 ms. The driver reads signed 20-bit `I_WAVE` samples between FAST requests.
 3. **Reject isolated spikes.** In each nominal 50 ms window, retain the second-highest FAST reading and the second-highest absolute WAVE reading. A usable window needs at least two FAST reads and three WAVE reads.
-4. **Learn the idle baseline.** Collect at least 250 usable windows over at least 20 seconds. The [detector](../components/gong_meter/meter_core.h) uses each channel's 99th percentile as its baseline. If either baseline is below four raw units, learning restarts.
+4. **Learn the idle baseline.** Collect at least 250 usable windows over at least 20 seconds. The [detector](../components/doorbell_meter/meter_core.h) uses each channel's 99th percentile as its baseline. If either baseline is below four raw units, learning restarts.
 5. **Detect a press.** In the same window, both channels must reach at least 1.08 times their respective baselines. At least one must reach the configurable trigger factor, initially 1.35.
 6. **Prevent duplicate pulses.** The binary sensor stays on for one second. A new press requires at least 1.5 seconds since the last detection and six consecutive quiet windows.
 
@@ -29,10 +29,10 @@ The [BL0942 datasheet](https://www.belling.com.cn/media/file_object/bel_product/
 
 ## Repeat the test
 
-1. Press **Ruhewert neu lernen** (relearn baseline). Leave the chime idle for at least 20 seconds. Wait for **Erkennung bereit** (ready) and note the initial count.
+1. Press **Relearn baseline**. Leave the chime idle for at least 20 seconds. Wait for **Detector ready** and note the initial count.
 2. Try three long presses, three normal presses and ten short taps. Leave at least five seconds between attempts. Record audible rings separately from attempts that did not sound the chime. Compare the count and individual sensor transitions.
-3. If a press is missed, open the ESPHome logs and press **Klingeltest 15 s** (record a 15-second trial). After the start message, press the bell once within 12 seconds. The device logs the captured windows after the recording ends, even if the detector never triggered.
-4. Compare the result with an idle recording. If only one channel rises, lowering **Auslösefaktor** (trigger factor) alone will not help. After any adjustment, repeat the test and observe a longer idle period for false positives.
+3. If a press is missed, open the ESPHome logs and press **Record 15-second trial**. After the start message, press the bell once within 12 seconds. The device logs the captured windows after the recording ends, even if the detector never triggered.
+4. Compare the result with an idle recording. If only one channel rises, lowering **Trigger factor** alone will not help. After any adjustment, repeat the test and observe a longer idle period for false positives.
 
 Each `TEST` record contains five comma-separated values per window, in this order.
 
@@ -44,7 +44,7 @@ Each `TEST` record contains five comma-separated values per window, in this orde
 | nF | Number of FAST reads |
 | nW | Number of WAVE reads |
 
-**Rohdaten ins Protokoll** (log raw samples) prints up to 512 samples preceding the request. Each entry contains elapsed microseconds, the channel letter F or W, and the raw value. This buffer is volatile.
+**Log raw samples** prints up to 512 samples preceding the request. Each entry contains elapsed microseconds, the channel letter F or W, and the raw value. This buffer is volatile.
 
 ## Software tests
 

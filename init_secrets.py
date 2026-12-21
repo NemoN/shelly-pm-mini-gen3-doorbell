@@ -5,5 +5,5 @@ import base64, os, secrets
 path = Path(__file__).with_name("secrets.yaml")
 if not path.exists():
     with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as f:
-        f.write("gong_api_key: " + base64.b64encode(secrets.token_bytes(32)).decode() + "\n")
-        f.write(f'gong_setup_password: "{secrets.token_urlsafe(21)}"\n')
+        f.write("doorbell_api_key: " + base64.b64encode(secrets.token_bytes(32)).decode() + "\n")
+        f.write(f'doorbell_setup_password: "{secrets.token_urlsafe(21)}"\n')

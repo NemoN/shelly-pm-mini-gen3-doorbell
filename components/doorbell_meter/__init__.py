@@ -6,7 +6,7 @@ from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32", "uart"]
 AUTO_LOAD = ["sensor", "binary_sensor"]
-Meter = cg.esphome_ns.namespace("gong_meter").class_("Meter", cg.Component, uart.UARTDevice)
+Meter = cg.esphome_ns.namespace("doorbell_meter").class_("Meter", cg.Component, uart.UARTDevice)
 CHANNELS = {
     "fast_peak": ("raw", 0), "wave_peak": ("raw", 0),
     "fast_base": ("raw", 0), "wave_base": ("raw", 0),
@@ -27,7 +27,7 @@ CONFIG_SCHEMA = cv.Schema({
 }).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA)
 
 FINAL_VALIDATE_SCHEMA = uart.final_validate_device_schema(
-    "gong_meter", baud_rate=9600, require_rx=True, require_tx=True,
+    "doorbell_meter", baud_rate=9600, require_rx=True, require_tx=True,
     data_bits=8, parity="NONE", stop_bits=1)
 
 async def to_code(config):

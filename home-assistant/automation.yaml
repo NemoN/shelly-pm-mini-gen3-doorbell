@@ -4,11 +4,11 @@ alias: Doorbell pressed
 description: Fire one local event when the doorbell sensor changes from off to on.
 triggers:
   - trigger: state
-    entity_id: binary_sensor.klingel_pm_klingeltaster
+    entity_id: binary_sensor.doorbell_pm_button
     from: "off"
     to: "on"
 actions:
-  - event: haustuer_klingeln
+  - event: doorbell_pressed
     event_data:
       entity_id: "{{ trigger.entity_id }}"
 mode: single

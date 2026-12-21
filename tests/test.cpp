@@ -1,7 +1,7 @@
 #include "meter_core.h"
 #include <cassert>
 #include <cstdio>
-using namespace esphome::gong_meter;
+using namespace esphome::doorbell_meter;
 
 static void frames() {
   const uint8_t mode[] = {0x87,0,0,0x07}; // ~(58+19+87) == 07

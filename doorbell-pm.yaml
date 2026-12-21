@@ -1,10 +1,10 @@
 # Shelly PM Mini Gen3 (S3PM-001PCEU16 / MiniPMG3), Shelly 2.2.0 partition layout only.
-# Keep the deployed names stable so existing Home Assistant entity IDs still work.
+# For upgrades, check existing device and entity names before flashing.
 esphome:
-  name: klingel-pm
-  friendly_name: Klingel PM
+  name: doorbell-pm
+  friendly_name: Doorbell PM
   min_version: 2026.12.0
-  build_path: build/klingel-pm-220
+  build_path: build/doorbell-pm-220
 
 esp32:
   variant: esp32c3
@@ -24,7 +24,7 @@ logger:
 
 api:
   encryption:
-    key: !secret gong_api_key
+    key: !secret doorbell_api_key
   reboot_timeout: 0s
 
 ota:
@@ -35,8 +35,8 @@ ota:
 wifi:
   power_save_mode: none
   ap:
-    ssid: "Klingel-PM-Setup"
-    password: !secret gong_setup_password
+    ssid: "Doorbell-PM-Setup"
+    password: !secret doorbell_setup_password
 
 captive_portal:
 
@@ -72,7 +72,7 @@ sensor:
     resistor: 10kOhm
     internal: true
   - platform: ntc
-    name: "Platinentemperatur"
+    name: "Board temperature"
     sensor: ntc_r
     entity_category: diagnostic
     calibration:
@@ -84,49 +84,49 @@ external_components:
   - source:
       type: local
       path: components
-    components: [gong_meter]
+    components: [doorbell_meter]
 
-gong_meter:
+doorbell_meter:
   id: meter
   uart_id: meter_bus
   ring:
-    name: "Klingeltaster"
+    name: "Button"
     icon: mdi:doorbell
   ready:
-    name: "Erkennung bereit"
+    name: "Detector ready"
     entity_category: diagnostic
   fast_peak:
-    name: "FAST RMS Spitze"
+    name: "FAST RMS peak"
   wave_peak:
-    name: "I WAVE Spitze"
+    name: "I WAVE peak"
   fast_base:
-    name: "FAST RMS Ruhewert"
+    name: "FAST RMS baseline"
   wave_base:
-    name: "I WAVE Ruhewert"
+    name: "I WAVE baseline"
   fast_rate:
-    name: "FAST RMS Leserate"
+    name: "FAST RMS read rate"
   wave_rate:
-    name: "I WAVE Leserate"
+    name: "I WAVE read rate"
   uart_errors:
-    name: "UART Fehler seit Start"
+    name: "UART errors since boot"
   score:
-    name: "Signalverhältnis Spitze"
+    name: "Peak signal ratio"
   rings:
-    name: "Klingelimpulse seit Start"
+    name: "Presses since boot"
   voltage:
-    name: "Spannung Schätzung"
+    name: "Estimated voltage"
   current:
-    name: "Strom Schätzung"
+    name: "Estimated current"
   power:
-    name: "Wirkleistung Schätzung"
+    name: "Estimated active power"
   energy:
-    name: "Energie seit Chipstart Schätzung"
+    name: "Estimated energy since meter startup"
   frequency:
-    name: "Netzfrequenz"
+    name: "Line frequency"
 
 number:
   - platform: template
-    name: "Auslösefaktor"
+    name: "Trigger factor"
     icon: mdi:tune
     min_value: 1.10
     max_value: 5.00
@@ -141,17 +141,17 @@ number:
 
 button:
   - platform: template
-    name: "Ruhewert neu lernen"
+    name: "Relearn baseline"
     entity_category: config
     on_press:
       - lambda: id(meter).relearn();
   - platform: template
-    name: "Rohdaten ins Protokoll"
+    name: "Log raw samples"
     entity_category: diagnostic
     on_press:
       - lambda: id(meter).dump_samples();
   - platform: template
-    name: "Klingeltest 15 s"
+    name: "Record 15-second trial"
     entity_category: diagnostic
     on_press:
       - lambda: id(meter).record_trial();

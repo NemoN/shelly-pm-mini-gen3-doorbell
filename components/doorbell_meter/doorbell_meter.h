@@ -5,7 +5,7 @@
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "meter_core.h"
 
-namespace esphome::gong_meter {
+namespace esphome::doorbell_meter {
 class Meter : public Component, public uart::UARTDevice {
  public:
   void setup() override;
@@ -18,24 +18,24 @@ class Meter : public Component, public uart::UARTDevice {
   void relearn();
   void dump_samples();
   void record_trial();
-#define GONG_CHANNEL(id) \
+#define DOORBELL_CHANNEL(id) \
   sensor::Sensor *id##_ = nullptr; \
   void set_##id(sensor::Sensor *s) { id##_ = s; }
-  GONG_CHANNEL(fast_peak)
-  GONG_CHANNEL(wave_peak)
-  GONG_CHANNEL(fast_base)
-  GONG_CHANNEL(wave_base)
-  GONG_CHANNEL(fast_rate)
-  GONG_CHANNEL(wave_rate)
-  GONG_CHANNEL(uart_errors)
-  GONG_CHANNEL(score)
-  GONG_CHANNEL(rings)
-  GONG_CHANNEL(voltage)
-  GONG_CHANNEL(current)
-  GONG_CHANNEL(power)
-  GONG_CHANNEL(energy)
-  GONG_CHANNEL(frequency)
-#undef GONG_CHANNEL
+  DOORBELL_CHANNEL(fast_peak)
+  DOORBELL_CHANNEL(wave_peak)
+  DOORBELL_CHANNEL(fast_base)
+  DOORBELL_CHANNEL(wave_base)
+  DOORBELL_CHANNEL(fast_rate)
+  DOORBELL_CHANNEL(wave_rate)
+  DOORBELL_CHANNEL(uart_errors)
+  DOORBELL_CHANNEL(score)
+  DOORBELL_CHANNEL(rings)
+  DOORBELL_CHANNEL(voltage)
+  DOORBELL_CHANNEL(current)
+  DOORBELL_CHANNEL(power)
+  DOORBELL_CHANNEL(energy)
+  DOORBELL_CHANNEL(frequency)
+#undef DOORBELL_CHANNEL
 
  protected:
   struct Sample { uint32_t us; int32_t raw; uint8_t reg; };
@@ -72,4 +72,4 @@ class Meter : public Component, public uart::UARTDevice {
   void report_(uint32_t now);
   void print_chunk_(uint32_t now);
 };
-}  // namespace esphome::gong_meter
+}  // namespace esphome::doorbell_meter
