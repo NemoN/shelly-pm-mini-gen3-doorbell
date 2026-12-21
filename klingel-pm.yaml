@@ -1,0 +1,157 @@
+# Nur für S3PM-001PCEU16 / MiniPMG3 mit dem Partitionslayout von Shelly 2.2.0.
+# Gleiche Messlogik und Zugangsdaten, getrenntes Build-Verzeichnis.
+esphome:
+  name: klingel-pm
+  friendly_name: Klingel PM
+  min_version: 2026.12.0
+  build_path: build/klingel-pm-220
+
+esp32:
+  variant: esp32c3
+  board: esp32-c3-devkitm-1
+  flash_size: 8MB
+  flash_mode: dio
+  partitions: MiniPMG3-stock-2.2.0.csv
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_PARTITION_TABLE_OFFSET: "0xf000"
+    advanced:
+      enable_ota_rollback: false
+
+logger:
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret gong_api_key
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    encryption:
+    allow_partition_access: true
+
+wifi:
+  power_save_mode: none
+  ap:
+    ssid: "Klingel-PM-Setup"
+    password: !secret gong_setup_password
+
+captive_portal:
+
+uart:
+  id: meter_bus
+  tx_pin: GPIO6
+  rx_pin:
+    number: GPIO7
+    mode:
+      input: true
+      pullup: true
+  baud_rate: 9600
+  stop_bits: 1
+  rx_full_threshold: 4
+  rx_timeout: 1
+
+status_led:
+  pin:
+    number: GPIO0
+    inverted: true
+
+sensor:
+  - platform: adc
+    id: ntc_adc
+    pin: GPIO3
+    attenuation: 12db
+    update_interval: 5s
+    internal: true
+  - platform: resistance
+    id: ntc_r
+    sensor: ntc_adc
+    configuration: DOWNSTREAM
+    resistor: 10kOhm
+    internal: true
+  - platform: ntc
+    name: "Platinentemperatur"
+    sensor: ntc_r
+    entity_category: diagnostic
+    calibration:
+      b_constant: 3350
+      reference_resistance: 10kOhm
+      reference_temperature: 25°C
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [gong_meter]
+
+gong_meter:
+  id: meter
+  uart_id: meter_bus
+  ring:
+    name: "Klingeltaster"
+    icon: mdi:doorbell
+  ready:
+    name: "Erkennung bereit"
+    entity_category: diagnostic
+  fast_peak:
+    name: "FAST RMS Spitze"
+  wave_peak:
+    name: "I WAVE Spitze"
+  fast_base:
+    name: "FAST RMS Ruhewert"
+  wave_base:
+    name: "I WAVE Ruhewert"
+  fast_rate:
+    name: "FAST RMS Leserate"
+  wave_rate:
+    name: "I WAVE Leserate"
+  uart_errors:
+    name: "UART Fehler seit Start"
+  score:
+    name: "Signalverhältnis Spitze"
+  rings:
+    name: "Klingelimpulse seit Start"
+  voltage:
+    name: "Spannung Schätzung"
+  current:
+    name: "Strom Schätzung"
+  power:
+    name: "Wirkleistung Schätzung"
+  energy:
+    name: "Energie seit Chipstart Schätzung"
+  frequency:
+    name: "Netzfrequenz"
+
+number:
+  - platform: template
+    name: "Auslösefaktor"
+    icon: mdi:tune
+    min_value: 1.10
+    max_value: 5.00
+    step: 0.05
+    restore_value: true
+    initial_value: 1.35
+    optimistic: true
+    entity_category: config
+    on_value:
+      then:
+        - lambda: id(meter).set_factor(x);
+
+button:
+  - platform: template
+    name: "Ruhewert neu lernen"
+    entity_category: config
+    on_press:
+      - lambda: id(meter).relearn();
+  - platform: template
+    name: "Rohdaten ins Protokoll"
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(meter).dump_samples();
+  - platform: template
+    name: "Klingeltest 15 s"
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(meter).record_trial();

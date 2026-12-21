@@ -1,0 +1,85 @@
+# Für den YAML-Editor einer einzelnen Automation. Die Beispieladresse vor dem Speichern ersetzen.
+alias: Haustür – Klingel-Livebild auf eingeschalteten Fernsehern
+description: Die Haustürkamera erscheint bei jedem Klingeln für 25 Sekunden auf den eingeschalteten Fernsehern. Das Ereignis haustuer_klingeln dient als Test.
+triggers:
+- trigger: event
+  event_type: haustuer_klingeln
+- trigger: state
+  entity_id: binary_sensor.klingel_pm_klingeltaster
+  from: 'off'
+  to: 'on'
+  id: klingeltaster
+  alias: Haustürklingel am Shelly PM Mini Gen3
+conditions: []
+actions:
+- alias: Livebild auf den eingeschalteten Fernsehern anzeigen
+  parallel:
+  - alias: Wohnzimmer – Philips
+    if:
+    - condition: media_player.is_on
+      target:
+        entity_id: media_player.fernseher_im_wohnzimmer
+    then:
+    - event: ha_tv_toast
+      event_data:
+        target: wohnzimmer
+        id: haustuer-klingel-wz
+        type: video
+        camera: camera.haustuer_tizen_live
+        duration: 25
+  - alias: Schlafzimmer – Samsung
+    if:
+    - condition: media_player.is_on
+      target:
+        entity_id: media_player.samsung_tv
+    then:
+    - action: script.tizen_notify
+      data:
+        tv: schlafzimmer
+        payload:
+          id: haustuer-klingel-sz
+          duration: 25
+          w: 672
+          h: 454
+          margin: 44
+          anchor: top-right
+          root:
+            type: box
+            bg: '#101d2afa'
+            children:
+            - type: text
+              x: 20
+              y: 10
+              w: 395
+              h: 48
+              size: 29
+              bold: true
+              color: '#f3f7fa'
+              text: Haustür
+            - type: text
+              x: 420
+              y: 12
+              w: 234
+              h: 44
+              size: 22
+              bold: true
+              color: '#63e6be'
+              align: right
+              text: LIVE
+            - type: mjpeg
+              src: https://ha.example.invalid/api/camera_proxy_stream/camera.haustuer_tizen_live?token={{ state_attr('camera.haustuer_tizen_live', 'access_token') | urlencode }}
+              x: 16
+              y: 70
+              w: 640
+              h: 360
+            - type: progress
+              x: 16
+              y: 438
+              w: 640
+              h: 5
+              ms: 25000
+              bg: '#ffffff22'
+              color: '#63e6be'
+      response_variable: antwort_samsung
+mode: single
+max_exceeded: silent
