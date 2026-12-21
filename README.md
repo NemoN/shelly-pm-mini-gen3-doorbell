@@ -1,5 +1,7 @@
 # Shelly PM Mini Gen3 doorbell for Home Assistant
 
+<a href="https://www.buymeacoffee.com/NemoN"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-343a40?style=for-the-badge&logo=buymeacoffee&logoColor=FFDD00"></a> <a href="https://paypal.me/nemon317"><img src="https://img.shields.io/badge/PayPal-343a40?style=for-the-badge&logo=paypal&logoColor=009CDE"></a>
+
 Detect short presses of a wired doorbell from the current drawn by its transformer. An ESPHome component samples the Shelly's BL0942 metering chip and turns each detected press into a one-second binary sensor pulse. A Home Assistant automation publishes the local event **`haustuer_klingeln`** with the source entity ID.
 
 The mechanical chime continues to work without Wi-Fi or Home Assistant. Event delivery requires a live connection.
